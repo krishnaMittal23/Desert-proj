@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<sdf version="1.9"><model name="desert_far"><static>true</static><link name="link">
+  <visual name="v"><cast_shadows>false</cast_shadows><geometry><mesh><uri>model://desert_far/meshes/far.glb</uri></mesh></geometry></visual>
+</link></model></sdf>
