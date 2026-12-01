@@ -1,0 +1,97 @@
+{
+  "seed": 42,
+  "world": "desert",
+  "terrain_size": 240.0,
+  "targets": [
+    {
+      "id": 0,
+      "model": "person_desert_stand",
+      "cls": "person",
+      "x": -39.66,
+      "y": -53.12,
+      "z": 4.2,
+      "yaw": 2.9255045489733416,
+      "camouflaged": true
+    },
+    {
+      "id": 1,
+      "model": "person_desert_crouch",
+      "cls": "person",
+      "x": -15.76,
+      "y": 61.76,
+      "z": 3.51,
+      "yaw": 2.0356235279777146,
+      "camouflaged": true
+    },
+    {
+      "id": 2,
+      "model": "person_ghillie_desert",
+      "cls": "person",
+      "x": 44.09,
+      "y": 34.84,
+      "z": 5.34,
+      "yaw": 4.196689446666322,
+      "camouflaged": true
+    },
+    {
+      "id": 3,
+      "model": "person_plain_stand",
+      "cls": "person",
+      "x": 58.86,
+      "y": -12.89,
+      "z": 6.73,
+      "yaw": 2.4483762703987852,
+      "camouflaged": false
+    },
+    {
+      "id": 4,
+      "model": "person_plain_prone",
+      "cls": "person",
+      "x": -47.47,
+      "y": -31.39,
+      "z": 6.78,
+      "yaw": 5.52779850232419,
+      "camouflaged": false
+    },
+    {
+      "id": 5,
+      "model": "tent_desert",
+      "cls": "tent",
+      "x": 36.08,
+      "y": 18.17,
+      "z": 5.45,
+      "yaw": 4.948401521434174,
+      "camouflaged": true
+    },
+    {
+      "id": 6,
+      "model": "jeep_desert_net",
+      "cls": "jeep",
+      "x": -34.87,
+      "y": 18.34,
+      "z": 4.7,
+      "yaw": 0.9659472492794388,
+      "camouflaged": true
+    },
+    {
+      "id": 7,
+      "model": "camel",
+      "cls": "camel",
+      "x": -36.69,
+      "y": 67.29,
+      "z": 8.54,
+      "yaw": 1.431229131411152,
+      "camouflaged": false
+    },
+    {
+      "id": 8,
+      "model": "gazelle",
+      "cls": "gazelle",
+      "x": -36.86,
+      "y": 50.21,
+      "z": 6.03,
+      "yaw": 1.5267251977371523,
+      "camouflaged": false
+    }
+  ]
+}

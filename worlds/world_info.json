@@ -1,0 +1,11 @@
+{
+  "world": "desert",
+  "sdf": "desert.sdf",
+  "terrain_dir": "desert_terrain",
+  "size": 240.0,
+  "height": 24.0,
+  "base": [
+    -85.0,
+    -85.0
+  ]
+}
