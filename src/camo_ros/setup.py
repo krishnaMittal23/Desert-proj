@@ -15,5 +15,6 @@ setup(
         'mission_node = camo_ros.mission_node:main',
         'viewer_node = camo_ros.viewer_node:main',
         'dataset_node = camo_ros.dataset_node:main',
+        'ground_node = camo_ros.ground_node:main',
     ]},
 )

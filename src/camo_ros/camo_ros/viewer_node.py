@@ -11,13 +11,17 @@ class Viewer(Node):
     def __init__(self):
         super().__init__("camo_viewer")
         self.img, self.status = None, "waiting..."
-        self.create_subscription(Image, "/camo/image_annotated", lambda m: setattr(self, "img", img_to_np(m)), 1)
-        self.create_subscription(String, "/camo/status", lambda m: setattr(self, "status", m.data), 1)
+        self.declare_parameter("image_topic", "/camo/image_annotated")
+        self.declare_parameter("status_topic", "/camo/status")
+        self.declare_parameter("title", "Camouflage Detection - Drone Camera")
+        self.title = self.get_parameter("title").value
+        self.create_subscription(Image, self.get_parameter("image_topic").value, lambda m: setattr(self, "img", img_to_np(m)), 1)
+        self.create_subscription(String, self.get_parameter("status_topic").value, lambda m: setattr(self, "status", m.data), 1)
         self.create_timer(1 / 30, self.draw)
-        cv2.namedWindow("Camouflage Detection - Drone Camera", cv2.WINDOW_NORMAL)
-        cv2.resizeWindow("Camouflage Detection - Drone Camera", 960, 720)
+        cv2.namedWindow(self.title, cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(self.title, 960, 720)
         try:
-            cv2.setWindowProperty("Camouflage Detection - Drone Camera", cv2.WND_PROP_TOPMOST, 1)
+            cv2.setWindowProperty(self.title, cv2.WND_PROP_TOPMOST, 1)
         except Exception:
             pass
 
@@ -28,7 +32,7 @@ class Viewer(Node):
             f = self.img.copy()
         cv2.rectangle(f, (0, f.shape[0] - 30), (f.shape[1], f.shape[0]), (0, 0, 0), -1)
         cv2.putText(f, self.status, (8, f.shape[0] - 9), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 120), 1, cv2.LINE_AA)
-        cv2.imshow("Camouflage Detection - Drone Camera", f)
+        cv2.imshow(self.title, f)
         cv2.waitKey(1)
 
 

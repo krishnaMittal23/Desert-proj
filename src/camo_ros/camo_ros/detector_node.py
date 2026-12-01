@@ -61,6 +61,10 @@ class DetectorNode(Node):
         self.declare_parameter("weights", os.path.join(WS, "runs", "camo_yolo", "weights", "best.pt"))
         self.declare_parameter("conf", 0.35)
         self.declare_parameter("imgsz", 800)
+        # topics are parameters so a second detector can watch the ground scout's camera
+        self.declare_parameter("image_topic", "/camo/camera/image")
+        self.declare_parameter("det_topic", "/camo/detections")
+        self.declare_parameter("annotated_topic", "/camo/image_annotated")
         mode = self.get_parameter("mode").value
         self.mode = mode
         if mode == "yolo":
@@ -71,9 +75,10 @@ class DetectorNode(Node):
         self.det = (YoloDetector(self.get_parameter("weights").value, self.get_parameter("conf").value,
                                  self.get_parameter("imgsz").value) if self.mode == "yolo" else BaselineDetector())
         self.get_logger().info(f"detector mode: {self.mode}")
-        self.pub_d = self.create_publisher(Detection2DArray, "/camo/detections", 5)
-        self.pub_i = self.create_publisher(Image, "/camo/image_annotated", 5)
-        self.create_subscription(Image, "/camo/camera/image", self.cb, 1)
+        gp = lambda k: self.get_parameter(k).value
+        self.pub_d = self.create_publisher(Detection2DArray, gp("det_topic"), 5)
+        self.pub_i = self.create_publisher(Image, gp("annotated_topic"), 5)
+        self.create_subscription(Image, gp("image_topic"), self.cb, 1)
         self.fps, self.t_last = 0.0, time.time()
 
     def cb(self, msg):

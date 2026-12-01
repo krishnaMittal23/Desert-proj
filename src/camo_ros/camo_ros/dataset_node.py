@@ -21,17 +21,25 @@ class DatasetNode(Node):
         self.declare_parameter("n_samples", 300)
         self.declare_parameter("tag", "w0")
         self.declare_parameter("neg_fraction", 0.15)
+        # view "aerial": teleport the drone 22-36 m above targets; view "ground": teleport the ground scout to
+        # 6-32 m from a target at ground level, facing it (training data for the keyboard-driven ground mode)
+        self.declare_parameter("view", "aerial")
+        self.declare_parameter("entity", "camo_drone")
+        self.declare_parameter("image_topic", "/camo/camera/image")
+        self.declare_parameter("box_topic", "/camo/camera/boxes")
         self.n = self.get_parameter("n_samples").value
         self.tag = self.get_parameter("tag").value
         self.neg = self.get_parameter("neg_fraction").value
+        self.view = self.get_parameter("view").value
+        self.entity = self.get_parameter("entity").value
         self.out = os.path.join(WS, "dataset")
         for s in ("train", "val"):
             os.makedirs(f"{self.out}/images/{s}", exist_ok=True); os.makedirs(f"{self.out}/labels/{s}", exist_ok=True)
         self.targets = json.load(open(os.path.join(WS, "worlds", "targets.json")))["targets"]
         self.terrain = TerrainSampler()
         self.img, self.boxes, self.img_stamp = None, None, 0
-        self.create_subscription(Image, "/camo/camera/image", self.on_img, 1)
-        self.create_subscription(Detection2DArray, "/camo/camera/boxes", self.on_box, 1)
+        self.create_subscription(Image, self.get_parameter("image_topic").value, self.on_img, 1)
+        self.create_subscription(Detection2DArray, self.get_parameter("box_topic").value, self.on_box, 1)
         self.cli = self.create_client(SetEntityPose, f"/world/{WORLD_NAME}/set_pose")
         self.i, self.state, self.wait_frames, self.fut = 0, "INIT", 0, None
         self.saved_boxes = 0
@@ -48,15 +56,23 @@ class DatasetNode(Node):
             tx, ty = random.uniform(-80, 80), random.uniform(-80, 80)
         else:
             t = random.choice(self.targets); tx, ty = t["x"], t["y"]
-        alt = random.uniform(22, 36)
-        yaw = random.uniform(-math.pi, math.pi)
-        d = alt / math.tan(CAM_PITCH) * random.uniform(0.8, 1.25)
-        lat = random.uniform(-4, 4)
-        x = tx - d * math.cos(yaw) - lat * math.sin(yaw); y = ty - d * math.sin(yaw) + lat * math.cos(yaw)
-        x, y = float(max(-100.0, min(100.0, x))), float(max(-100.0, min(100.0, y)))
-        z = max(self.terrain.z(x + a, y + b) for a in (-6, 0, 6) for b in (-6, 0, 6)) + alt
+        if self.view == "ground":
+            a = random.uniform(-math.pi, math.pi)
+            d = random.uniform(6, 32)
+            x, y = tx + d * math.cos(a), ty + d * math.sin(a)
+            x, y = float(max(-100.0, min(100.0, x))), float(max(-100.0, min(100.0, y)))
+            yaw = math.atan2(ty - y, tx - x) + random.gauss(0, 0.3)       # roughly facing the target
+            z = self.terrain.z(x, y) + 0.05
+        else:
+            alt = random.uniform(22, 36)
+            yaw = random.uniform(-math.pi, math.pi)
+            d = alt / math.tan(CAM_PITCH) * random.uniform(0.8, 1.25)
+            lat = random.uniform(-4, 4)
+            x = tx - d * math.cos(yaw) - lat * math.sin(yaw); y = ty - d * math.sin(yaw) + lat * math.cos(yaw)
+            x, y = float(max(-100.0, min(100.0, x))), float(max(-100.0, min(100.0, y)))
+            z = max(self.terrain.z(x + a, y + b) for a in (-6, 0, 6) for b in (-6, 0, 6)) + alt
         req = SetEntityPose.Request()
-        req.entity.name = "camo_drone"; req.entity.type = Entity.MODEL
+        req.entity.name = self.entity; req.entity.type = Entity.MODEL
         req.pose.position.x, req.pose.position.y, req.pose.position.z = x, y, z
         req.pose.orientation.z = math.sin(yaw / 2); req.pose.orientation.w = math.cos(yaw / 2)
         self.fut = self.cli.call_async(req)

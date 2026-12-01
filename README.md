@@ -51,15 +51,33 @@ First model (v1), trained on 1,500 auto-labelled frames from 5 random deserts (s
 unseen desert (seed 42). Validation: precision 0.93, recall 0.92, mAP50 0.95
 (person 0.98, vehicle/tent 0.98, animal 0.89).
 
-| Detector (headless mission, seed 42) | Targets found | Camouflaged found | False alarms |
+| Detector (headless drone mission, seed 42) | Targets found | Camouflaged found | False alarms |
 |---|---|---|---|
-| YOLOv8n v1 | 9 / 9 | 5 / 5 | 7 |
+| YOLOv8n v1 (aerial data only) | 9 / 9 | 5 / 5 | 7 |
+| **YOLOv8n v3 (aerial + ground data, current)** | **9 / 9** | **5 / 5** | **6** |
 | Classical colour-anomaly baseline | 3 / 9 | 1 / 5 | 22 |
 
-With v1 every found target was within 1.5 m of its true position. The v1 weights are kept in
-`runs/camo_yolo_v1/weights/best.pt`. A v2 model (v1 fine-tuned with extra mostly-empty "hard negative" frames,
-to reduce false alarms) is written to `runs/camo_yolo/`; its mission report is `results/report_yolo_seed42.json`
-(v1's is `results/report_yolo_v1_seed42.json`).
+Position errors: under 1.5 m for v1, and under 3.2 m for v3 (7 of 9 under 1.2 m).
+The v1 false alarms were mostly single dry-grass tufts, which look like the dry-grass ghillie suit.
+
+Model history (all kept under `runs/`):
+- **v1** `camo_yolo_v1`: 1,500 aerial frames from deserts 1–5, mAP50 0.950.
+- **v2** `camo_yolo_v2`: v1 fine-tuned with ~800 extra aerial frames from deserts 6–8, half of them "hard negative"
+  views of empty ground with grass and shrubs, mAP50 0.963 (aerial validation).
+- **v3** `camo_yolo` (used by the demos): v2 fine-tuned with 1,000 ground-level frames from the ground scout,
+  mAP50 0.920 on the harder combined aerial + ground validation set.
+
+Ground mode check (scout placed 14 m from a target, facing it), before and after adding ground data:
+
+| Target | v2 (aerial only) | v3 |
+|---|---|---|
+| Desert-camo soldier | "animal" 0.65 (wrong) | person 0.82 |
+| Ghillie sniper | "vehicle/tent" 0.69 (wrong) | person 0.48 |
+| Netted jeep | missed (grass boxed as person) | vehicle/tent 0.83 |
+| Camel | "person" 0.64 (wrong) | animal 0.88 |
+
+Mission reports are in `results/` (`report_yolo_v1_seed42.json`, `report_yolo_v3_seed42.json`,
+`report_baseline_seed42.json`).
 
 ## Setup (Windows 11 + WSL2 Ubuntu 24.04)
 This project shares the Linux install of the forest project (ROS 2 Jazzy, Gazebo Harmonic, PyTorch, Ultralytics),
@@ -83,6 +101,31 @@ run_demo.bat                 # YOLO, desert seed 42 (RViz off for speed)
 run_demo.bat baseline        # classical colour-anomaly detector
 run_demo.bat yolo 7 rviz     # another random desert, with RViz
 ```
+
+## Ground mode: drive a scout with the keyboard
+Double-click **`run_ground.bat`** (or `run_ground.bat baseline`, `run_ground.bat yolo 7`). It opens:
+- **Gazebo**, with the chase camera following a desert-tan **ground scout** rover parked beside the helipad;
+- the **"Ground Scout Camera"** window: the rover's mast camera (2.4 m high) with live YOLO boxes and a status bar
+  (position, speed, heading, number of detections);
+- a **"Ground scout controls"** window. Keep it selected and drive:
+
+| Key | Action |
+|---|---|
+| `i` / `,` | forward / backward |
+| `j` / `l` | turn left / right |
+| `u` / `o` | forward while turning |
+| `k` | stop |
+| `q` / `z` | faster / slower |
+
+How it works: `ground_node` takes the keyboard commands (`/ground/cmd_vel_teleop`), limits speed and turn rate,
+adds the vertical speed that keeps the rover on the sand (height-map look-ahead, so it rides over dunes) and stops
+it at the map edge. A second `detector_node` watches `/ground/camera/image`; whenever a target is detected with
+confidence ≥ 0.45 the terminal prints `*** SPOTTED <class> (conf ...)`.
+
+Because the original model only ever saw the desert from the air, ground-level training images were added:
+`scripts/03b_collect_ground.sh` spawns the rover in each training desert and teleports it 6–32 m from targets at
+ground level, recording its camera plus the true boxes from a hidden bounding-box camera on the rover; the model is
+then fine-tuned on aerial + ground images together.
 
 ## Credits
 - Textures and scanned plants/rocks: [Poly Haven](https://polyhaven.com), **CC0**.
